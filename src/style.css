@@ -1,0 +1,212 @@
+:root {
+  --bg: #efede7;
+  --paper: #fbfaf7;
+  --panel: #ffffff;
+  --ink: #1f2328;
+  --muted: #6b7280;
+  --line: #dcdfe4;
+  --accent: #2563eb;
+  --accent-soft: #e3ebfb;
+  --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 var(--ui-font);
+  padding: 20px 16px 48px;
+}
+
+.page-head, .film { max-width: 1240px; margin: 0 auto; }
+.page-head { margin-bottom: 14px; }
+.page-head h1 { font-size: 22px; margin: 0; letter-spacing: .005em; }
+.page-head p { margin: 2px 0 0; color: var(--muted); }
+
+/* ---------- stage: SVG and HTML overlay share one 16:9 box */
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+
+/* math-styled SVG text uses the KaTeX fonts */
+.m-it { font-family: KaTeX_Math, "Times New Roman", serif; font-style: italic; }
+.m-rm { font-family: KaTeX_Main, "Times New Roman", serif; font-style: normal; }
+.ui { font-family: var(--ui-font); }
+.halo text, text.halo {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+
+.sigma-panel {
+  position: absolute;
+  left: 79.2%;
+  top: 4.5%;
+  font-size: 1.5cqw;
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .55em .9em .6em;
+  box-shadow: 0 2px 10px rgba(31, 35, 40, .06);
+  visibility: hidden;
+  opacity: 0;
+}
+.sigma-panel .sigma { margin-bottom: .35em; }
+.sigma-panel .leg { font-size: .82em; line-height: 1.7; white-space: nowrap; }
+
+/* scene 2: formula band at the top, notes under the matrix */
+.formula-band { position: absolute; left: 0; right: 0; top: 2.6%; height: 13%; font-size: 1.9cqw; }
+.formula-band .formula {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+}
+.formula-band .katex-display { margin: 0; }
+.matrix-notes {
+  position: absolute; left: 70.5%; top: 69.5%; width: 28.5%;
+  font-size: 1.5cqw; line-height: 1.25;
+}
+.matrix-notes .note { margin-bottom: .45em; white-space: nowrap; }
+.matrix-notes .note.det { font-size: 1.35em; }
+.matrix-notes .aside { font-family: var(--ui-font); font-size: .72em; color: var(--muted); margin-left: .5em; }
+
+/* scene 3: rule card (stays on screen), notes and properties below it */
+.rule-card {
+  position: absolute; left: 66.3%; top: 18.5%; width: 32%;
+  font-size: 1.12cqw; line-height: 1.35;
+  background: rgba(255, 255, 255, .96); border: 1px solid var(--line); border-radius: 10px;
+  padding: .7em .9em .75em; box-shadow: 0 2px 10px rgba(31, 35, 40, .06);
+  visibility: hidden; opacity: 0;
+}
+.rule-card .rule-title { font-weight: 600; margin-bottom: .4em; }
+.rule-card ol { margin: 0; padding-left: 1.5em; }
+.rule-card li, .rule-card .rule-none {
+  padding: .22em .4em; margin: .1em 0; border-radius: 6px; border-left: 3px solid transparent;
+  transition: background .2s, border-color .2s;
+}
+.rule-card .rule-none { margin-top: .35em; color: var(--muted); font-style: italic; }
+.rule-card [data-active] { background: #fff4d6; border-left-color: #d97706; color: var(--ink); }
+.rule-notes {
+  position: absolute; left: 66.3%; top: 63%; width: 32%;
+  font-size: 1.2cqw; line-height: 1.3;
+}
+.rule-notes .note { margin-bottom: .5em; white-space: nowrap; }
+.rule-notes .aside { font-family: var(--ui-font); font-size: .8em; color: var(--muted); margin-left: .4em; }
+.rule-notes.props { font-size: 1.02cqw; line-height: 1.35; }
+.rule-notes .prop { margin-bottom: .45em; padding-left: 1em; text-indent: -1em; }
+.rule-notes .prop::before { content: "•\00a0\00a0"; color: var(--muted); }
+.rule-notes .prop.conclusion { font-weight: 600; }
+.rule-notes .prop.conclusion::before { content: "⇒\00a0"; }
+@media (prefers-reduced-motion: reduce) { .rule-card li, .rule-card .rule-none { transition: none; } }
+
+/* ---------- caption */
+.caption {
+  margin: 14px auto 0;
+  max-width: 980px;
+  min-height: 3em;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.caption .katex { font-size: 1.08em; }
+.caption.enter { animation: caption-in .4s ease both; }
+@keyframes caption-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- controls */
+.controls { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.transport { display: flex; align-items: center; gap: 8px; }
+.btn {
+  font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  min-width: 40px;
+}
+.btn:hover:not(:disabled) { background: #f3f4f6; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.icon { font-size: 20px; line-height: 1; padding: 5px 10px 7px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; min-width: 84px; }
+.btn.primary:hover { background: #1d4fc4; }
+.scrub { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 92px; text-align: right; }
+.speed { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.speed[hidden] { display: none; }
+.speed select { min-width: 0; padding: 4px 6px; }
+
+.chapters { display: flex; flex-direction: column; gap: 8px; }
+.chapter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.group-title {
+  font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+  min-width: 13.5em;
+}
+@media (max-width: 640px) { .group-title { min-width: 0; width: 100%; } }
+.chapter {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 6px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.chapter .num {
+  display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%;
+  background: #eef0f3; color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.chapter:hover { background: #f3f4f6; }
+.chapter.active { border-color: #9bb5ef; background: var(--accent-soft); color: #1d4fae; font-weight: 600; }
+.chapter.active .num { background: var(--accent); color: #fff; }
+.motion-note {
+  margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  font-size: 13.5px; color: var(--muted);
+}
+.btn.small { font-size: 13.5px; padding: 4px 10px; }
+
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .caption.enter { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .caption { font-size: 16px; }
+  .time { display: none; }
+}
+
+/* ---------- scene 4 */
+.formula-band.small { font-size: 1.45cqw; }
+
+/* ---------- interactive blocks below the film */
+.lab {
+  max-width: 1240px; margin: 36px auto 0; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 20px;
+}
+.lab h2 { margin: 0 0 4px; font-size: 18px; }
+.lab-note { margin: 0 0 10px; color: var(--muted); }
+.lab-stage { aspect-ratio: 3 / 2; max-width: 860px; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.lab-stage svg { display: block; width: 100%; height: 100%; }
+.lab-slider { display: flex; align-items: center; gap: 14px; max-width: 860px; margin: 12px auto 0; }
+.lab-slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.lab-t { min-width: 4.5em; font-size: 17px; }
+/* formulas in the top band sit on a soft backing so lattice lines never run through them */
+.formula-band .katex-display > .katex { background: rgba(251, 250, 247, .92); padding: .05em .45em; border-radius: 10px; }
+
+/* ---------- scene 5: notes under the matrix, the answer table */
+.s5-notes { position: absolute; left: 66%; top: 59%; width: 33%; font-size: 1.4cqw; line-height: 1.2; }
+.s5-notes .note { margin-bottom: .35em; white-space: nowrap; }
+.s5-notes .note.small { font-size: .78em; white-space: normal; }
+.s5-notes .note.det { font-size: 1.25em; margin-top: .2em; }
+.s5-table { position: absolute; left: 17%; top: 25%; width: 66%; font-size: 1.55cqw; }
+.s5-table .row {
+  display: grid; grid-template-columns: 1fr 1.4fr 1.4fr; align-items: center; text-align: center;
+  padding: .3em .6em; border-bottom: 1px solid var(--line);
+}
+.s5-table .row.head { border-bottom: 2px solid var(--ink); font-size: .9em; }
+
+/* several captions on one still image (reduced motion) */
+#film-caption .cap-line { display: block; }
+#film-caption .cap-line + .cap-line { margin-top: .3em; }

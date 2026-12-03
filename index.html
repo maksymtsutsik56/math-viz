@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pascal Machine</title>
+<style>
+  :root {
+    --bg: #ebe8e1;
+    --panel: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #dcdfe4;
+    --accent: #2f6fde;
+    --accent-soft: #e7eefc;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: 100vh; }
+  .stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel {
+    background: var(--panel); border-left: 1px solid var(--line);
+    overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px;
+  }
+  h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
+  .label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px;
+  }
+  .label span { text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--ink); }
+  button {
+    font: inherit; color: var(--ink); background: #f6f7f9;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  button:hover:not(:disabled) { background: #edf0f4; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #275fc2; }
+  button.active { background: var(--accent-soft); border-color: #9cb9ef; color: #1d4fae; font-weight: 600; }
+  input[type=number], input[type=text] {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .seg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .seg button { padding: 6px 0; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row label { font-size: 13px; color: var(--muted); }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .row3 button { padding: 7px 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 3px 0; user-select: none; }
+  .toggle input {
+    appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+    width: 34px; height: 20px; border-radius: 10px; background: #cfd4db; position: relative; cursor: pointer;
+    transition: background .15s;
+  }
+  .toggle input::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s;
+  }
+  .toggle input:checked { background: var(--accent); }
+  .toggle input:checked::after { transform: translateX(14px); }
+  .status { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #logBox { flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; }
+  #log {
+    flex: 1; overflow: auto; margin: 0; padding: 4px 0; list-style: none;
+    border: 1px solid var(--line); border-radius: 8px; background: #fafbfc;
+    font: 12.5px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  #log li { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  #log .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  #log .idx { color: var(--muted); min-width: 3.2em; text-align: right; }
+  #log .w { letter-spacing: .08em; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 68vh auto; height: auto; }
+    .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+    #logBox { flex: none; height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage" id="stage"><canvas id="board" aria-label="Pascal machine"></canvas></main>
+  <aside class="panel">
+    <h1>Pascal Machine</h1>
+
+    <section>
+      <div class="label">Rows</div>
+      <div class="seg" id="rows"></div>
+    </section>
+
+    <section>
+      <div class="label">Balls</div>
+      <div class="row">
+        <input id="count" type="number" min="1" max="4096" step="1">
+        <button id="pow2" title="Use 2^n balls">2<sup>n</sup></button>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Initial seesaws</div>
+      <div class="row3">
+        <button id="allL">All left</button>
+        <button id="allR">All right</button>
+        <button id="rand">Random</button>
+      </div>
+      <div class="row">
+        <label for="seed">Seed</label>
+        <input id="seed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="hint">Click a seesaw to flip it while the machine is stopped.</p>
+    </section>
+
+    <section>
+      <div class="label">Run</div>
+      <div class="grid2">
+        <button id="start" class="primary">Start</button>
+        <button id="one">One ball</button>
+        <button id="finish">Finish instantly</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="label">Speed <span id="speedVal"></span></div>
+      <input id="speed" type="range" min="0" max="1000" value="333" aria-label="Speed">
+    </section>
+
+    <section>
+      <label class="toggle"><input type="checkbox" id="showPath" checked><span>Show ball path</span></label>
+      <label class="toggle"><input type="checkbox" id="showLog"><span>Path log</span></label>
+      <div class="status" id="status"></div>
+    </section>
+
+    <section id="logBox" hidden>
+      <ol id="log"></ol>
+    </section>
+  </aside>
+</div>
+
+<!-- ============================ MODEL (no DOM, testable on its own) ============================ -->
+<script id="model">
+'use strict';
+const PascalModel = (() => {
+  const flip = d => (d === 'L' ? 'R' : 'L');
+
+  // Small, fast, seedable PRNG (mulberry32).
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // state[i][j] in {'L','R'}: the direction the NEXT ball will take at seesaw (i, j).
+  const filledState = (n, dir) => Array.from({ length: n }, (_, i) => Array(i + 1).fill(dir));
+  function randomState(n, seed) {
+    const rnd = mulberry32(seed);
+    return Array.from({ length: n }, (_, i) => Array.from({ length: i + 1 }, () => (rnd() < 0.5 ? 'L' : 'R')));
+  }
+  const cloneState = s => s.map(r => r.slice());
+
+  function binomialRow(n) {
+    const row = [1];
+    for (let k = 1; k <= n; k++) row.push(row[k - 1] * (n - k + 1) / k);
+    return row;
+  }
+
+  class Machine {
+    constructor(n, state) {
+      if (!Number.isInteger(n) || n < 1) throw new Error('n must be a positive integer');
+      this.n = n;
+      this.reset(state || filledState(n, 'L'));
+    }
+    reset(state) {
+      this.state = cloneState(state);
+      this.bins = new Array(this.n + 1).fill(0);
+      this.paths = [];
+    }
+    toggle(i, j) { this.state[i][j] = flip(this.state[i][j]); }
+
+    // Drop one ball from seesaw (0,0). Returns { path, bin, visits }.
+    drop() {
+      let j = 0, path = '';
+      const visits = [];
+      for (let i = 0; i < this.n; i++) {
+        const dir = this.state[i][j];
+        visits.push({ i, j, dir });
+        path += dir;
+        this.state[i][j] = flip(dir);          // flips right after the ball passes
+        if (dir === 'R') j++;                  // L -> (i+1, j), R -> (i+1, j+1)
+      }
+      this.bins[j]++;
+      this.paths.push(path);
+      return { path, bin: j, visits };
+    }
+    run(count) {
+      const out = [];
+      for (let b = 0; b < count; b++) out.push(this.drop());
+      return out;
+    }
+  }
+
+  return { Machine, filledState, randomState, cloneState, binomialRow, mulberry32, flip };
+})();
+
+function selfTest() {
+  const { Machine, filledState, randomState, binomialRow } = PascalModel;
+  const rows = [];
+  let pass = 0, fail = 0;
+  const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const record = (test, ok, got, expected) => {
+    rows.push({ test, result: ok ? 'PASS' : 'FAIL', got, expected });
+    ok ? pass++ : fail++;
+  };
+
+  // 1. 2^n balls -> binomial coefficients, for any initial state.
+  for (let n = 1; n <= 8; n++) {
+    const seed = 1000 + n;
+    const inits = [['all L', filledState(n, 'L')], ['all R', filledState(n, 'R')], ['random seed ' + seed, randomState(n, seed)]];
+    for (const [label, st] of inits) {
+      const m = new Machine(n, st);
+      m.run(2 ** n);
+      const exp = binomialRow(n);
+      record(`1. n=${n}, ${label}, ${2 ** n} balls`, eq(m.bins, exp), m.bins.join(', '), exp.join(', '));
+    }
+  }
+
+  // 2. Exact path sequence.
+  {
+    const m = new Machine(3, filledState(3, 'L'));
+    const got = m.run(8).map(r => r.path);
+    const exp = ['LLL', 'RLL', 'LRR', 'RRL', 'LLR', 'RLL', 'LRR', 'RRR'];
+    record('2. n=3, all L, 8 ball paths', eq(got, exp), got.join(' '), exp.join(' '));
+  }
+
+  // 3. n=2, 5 balls.
+  for (const [dir, exp] of [['L', [2, 2, 1]], ['R', [1, 2, 2]]]) {
+    const m = new Machine(2, filledState(2, dir));
+    m.run(5);
+    record(`3. n=2, all ${dir}, 5 balls`, eq(m.bins, exp), m.bins.join(', '), exp.join(', '));
+  }
+
+  console.groupCollapsed(`Pascal machine selfTest: ${fail === 0 ? 'ALL PASSED' : fail + ' FAILED'} (${pass}/${pass + fail})`);
+  if (console.table) console.table(rows); else rows.forEach(r => console.log(r));
+  console.groupEnd();
+  if (fail === 0) console.log(`selfTest: all ${pass} checks passed`);
+  else console.error(`selfTest: ${fail} of ${pass + fail} checks FAILED`, rows.filter(r => r.result === 'FAIL'));
+  return { passed: pass, failed: fail, ok: fail === 0, rows };
+}
+
+if (typeof window !== 'undefined') { window.PascalModel = PascalModel; window.selfTest = selfTest; }
+selfTest();
+</script>
+
+<!-- ============================ VIEW / CONTROLLER ============================ -->
+<script>
+'use strict';
+(() => {
+  const { Machine, filledState, randomState, cloneState } = PascalModel;
+  const TAU = Math.PI * 2;
+
+  // ---------- geometry, in board units (1 unit = horizontal distance between neighbouring seesaws)
+  const DY = 0.82;                 // vertical distance between seesaw rows
+  const ARM = 0.36;                // half-length of a rocker arm
+  const TH = 22 * Math.PI / 180;   // tilt angle
+  const ARM_T = 0.075;             // arm thickness
+  const R = 0.13;                  // ball radius
+  const PEG = 0.068;               // pivot peg radius
+  const SURF = R + ARM_T / 2;      // ball centre offset above the arm's centre line
+  const TUBE_W = 2 * R + 0.06;     // bin tube inner width
+  const FUNNEL_H = 0.4;
+  const Y0 = 1.95;                 // y of row 0
+  const APEX_OFF = 1.4;            // frame apex above row 0
+  const SLOPE = 0.5 / DY;          // frame side slope (x per y), parallel to the seesaw triangle
+  const HOP_TOP = 0.08, HOP_NECK = 0.58, CHUTE_MOUTH = 1.15;
+  const QUEUE_Y = CHUTE_MOUTH - R - 0.015;
+
+  // ---------- timing (ms at speed 1x)
+  const ROLL_MS = 230, FALL_MS = 280, FLIP_MS = 220, EDIT_FLIP_MS = 200, BULK_FLIP_MS = 260;
+
+  // ---------- palette
+  const C = {
+    boardTop: '#f3e7cf', boardBot: '#e1c9a0', frame: '#7a5434', frameHi: 'rgba(255,238,205,.55)',
+    comb: '#d6ba8c', combEdge: '#9c7449', glass: 'rgba(255,255,255,.5)', glassEdge: 'rgba(95,66,40,.55)',
+    floor: '#7a5434', arm: '#2e3540', armHi: 'rgba(255,255,255,.2)', brass: '#c8952e', brassHi: '#f2d27c',
+    count: '#5a3d22', ink: '#1f2328', hover: 'rgba(47,111,222,.22)', hoverEdge: 'rgba(47,111,222,.8)',
+  };
+  const STOPS = ['#3047a8', '#1f8fc2', '#22a884', '#8cc63f', '#f2c12e', '#f08a24', '#e0453a', '#b8327a']
+    .map(h => [1, 3, 5].map(o => parseInt(h.slice(o, o + 2), 16)));
+  function gradColor(t) {
+    t = Math.min(1, Math.max(0, t));
+    const x = t * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i;
+    const a = STOPS[i], b = STOPS[i + 1];
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+  }
+
+  // ---------- DOM
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), canvas = $('board'), ctx = canvas.getContext('2d');
+  const cache = document.createElement('canvas'), cctx = cache.getContext('2d');
+  const el = {
+    rows: $('rows'), count: $('count'), pow2: $('pow2'), allL: $('allL'), allR: $('allR'), rand: $('rand'),
+    seed: $('seed'), start: $('start'), one: $('one'), finish: $('finish'), reset: $('reset'),
+    speed: $('speed'), speedVal: $('speedVal'), showPath: $('showPath'), showLog: $('showLog'),
+    logBox: $('logBox'), log: $('log'), status: $('status'),
+  };
+
+  // ---------- application state
+  let n = 5, total = 32;
+  let G;                       // geometry for current n
+  let machine;                 // logical model
+  let snapshot = null;         // initial state saved at the first release
+  let initMode = 'L';          // 'L' | 'R' | 'random' | 'custom'
+  let seed = 20250;
+  let vis;                     // vis[i][j] = {from, to, start, dur} — visual arm angles
+  let binBalls;                // binBalls[k] = indices of balls resting in bin k
+  let released = 0;            // balls taken from the chute
+  let landed = 0;
+  let flight = null;           // ball currently moving
+  let lastTraj = null;         // trajectory of the most recent ball
+  let playing = false;         // the simulation clock is advancing
+  let autoRun = false;         // keep releasing balls one after another
+  let speed = 1;
+  let colors = [];
+  let logEntries = [], logRendered = 0;
+  let hover = null;
+  let cacheDirty = true, uiDirty = true;
+  let view = { dpr: 1, cw: 0, ch: 0, sc: 1, ox: 0, oy: 0 };
+
+  // ---------- geometry helpers
+  function buildGeom(n) {
+    const yb = Y0 + (n - 1) * DY + 0.75;
+    const binH = 2.1 + 0.2 * n;
+    const yApex = Y0 - APEX_OFF;
+    const tubeTop = yb + FUNNEL_H, tubeBot = yb + binH;
+    const yBase = tubeBot + 0.35;
+    const half = (yBase - yApex) * SLOPE;
+    const top = -0.05;
+    return { n, yb, binH, yApex, tubeTop, tubeBot, colBot: tubeBot - 0.03, yBase, half, top, W: 2 * half + 0.5, H: yBase + 0.3 - top };
+  }
+  const pivot = (i, j) => ({ x: j - i / 2, y: Y0 + i * DY });
+  const binX = k => k - n / 2;
+  const dirAngle = d => (d === 'R' ? TH : -TH);
+  function onArm(P, phi, u) {
+    return { x: P.x + u * Math.cos(phi) + Math.sin(phi) * SURF, y: P.y + u * Math.sin(phi) - Math.cos(phi) * SURF };
+  }
+  function pitchFor(maxCount) {
+    return Math.min(2 * R, (G.colBot - G.tubeTop - 0.02) / Math.max(1, maxCount));
+  }
+  const maxBin = () => binBalls.reduce((m, b) => Math.max(m, b.length), 0);
+  const ballColor = idx => colors[Math.min(idx, colors.length - 1)] || colors[0];
+  function rebuildColors() {
+    colors = Array.from({ length: total }, (_, i) => gradColor(total > 1 ? i / (total - 1) : 0.5));
+    cacheDirty = true;
+  }
+
+  // ---------- visual arm animation
+  function easeOutBack(p) {
+    const c1 = 1.5, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+  }
+  function angleAt(v, t) {
+    if (v.dur <= 0 || t >= v.start + v.dur) return v.to;
+    if (t <= v.start) return v.from;
+    return v.from + (v.to - v.from) * easeOutBack((t - v.start) / v.dur);
+  }
+  function animateArm(i, j, dir, start, dur) {
+    const v = vis[i][j], target = dirAngle(dir);
+    if (v.to === target) return;
+    v.from = angleAt(v, start);
+    v.to = target; v.start = start; v.dur = dur;
+  }
+  function initVis() {
+    vis = machine.state.map(r => r.map(d => ({ from: dirAngle(d), to: dirAngle(d), start: 0, dur: 0 })));
+  }
+  function syncVis(dur) {
+    const now = performance.now();
+    machine.state.forEach((r, i) => r.forEach((d, j) => animateArm(i, j, d, now, dur)));
+  }
+
+  // ---------- trajectory (pure playback of the model's discrete path)
+  const fallDur = (A, B) => FALL_MS * Math.sqrt(Math.max(0.12, B.y - A.y) / DY);
+  function fallFn(A, B, a) {
+    return u => ({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * (a * u + (1 - a) * u * u) });
+  }
+  function rollFn(P, phi, u0, u1) {
+    return u => onArm(P, phi, u0 + (u1 - u0) * (0.25 * u + 0.75 * u * u));
+  }
+  function binFallFn(A, B, a) {
+    // centre the ball horizontally before it enters the narrow tube
+    const f = Math.min(1, Math.max(0.02, (G.tubeTop - R - A.y) / (B.y - A.y)));
+    const uc = Math.max(0.05, (-a + Math.sqrt(a * a + 4 * (1 - a) * f)) / (2 * (1 - a)));
+    return u => {
+      const p = Math.min(1, u / uc);
+      return { x: A.x + (B.x - A.x) * (1 - (1 - p) * (1 - p)), y: A.y + (B.y - A.y) * (a * u + (1 - a) * u * u) };
+    };
+  }
+
+  function buildFlight(res, idx) {
+    const segs = [];
+    let t = 0;
+    const add = (dur, fn, ev, samples) => { segs.push({ t0: t, dur, fn, ev, samples }); t += dur; };
+    let cur = { x: 0, y: QUEUE_Y }, a = 0;
+    for (const v of res.visits) {
+      const s = v.dir === 'R' ? 1 : -1, P = pivot(v.i, v.j), phi = s * TH;
+      const uLand = -s * 0.3 * ARM, uTip = s * 0.92 * ARM;
+      const land = onArm(P, phi, uLand);
+      add(fallDur(cur, land), fallFn(cur, land, a), null, 12);
+      add(ROLL_MS, rollFn(P, phi, uLand, uTip), { type: 'flip', i: v.i, j: v.j, dir: PascalModel.flip(v.dir) }, 8);
+      cur = onArm(P, phi, uTip); a = 0.35;
+    }
+    const k = res.bin, cnt = binBalls[k].length;
+    const p = pitchFor(Math.max(maxBin(), cnt + 1));
+    const target = { x: binX(k), y: G.colBot - p * cnt - R };
+    add(fallDur(cur, target), binFallFn(cur, target, a), { type: 'land', bin: k }, 22);
+
+    const pts = [];
+    for (const sg of segs) for (let q = 0; q <= sg.samples; q++) {
+      const u = q / sg.samples, P = sg.fn(u);
+      pts.push({ t: sg.t0 + u * sg.dur, x: P.x, y: P.y });
+    }
+    return { idx, path: res.path, segs, total: t, t: 0, ev: 0, pts };
+  }
+
+  function flightPos(f) {
+    for (const sg of f.segs) if (f.t <= sg.t0 + sg.dur) return sg.fn(Math.max(0, (f.t - sg.t0) / sg.dur));
+    const last = f.segs[f.segs.length - 1];
+    return last.fn(1);
+  }
+
+  function fireEvents(f, now, leftover) {
+    while (f.ev < f.segs.length && f.segs[f.ev].t0 + f.segs[f.ev].dur <= f.t + 1e-9) {
+      const sg = f.segs[f.ev++];
+      if (!sg.ev) continue;
+      const lagReal = ((f.t - (sg.t0 + sg.dur)) + leftover) / speed;
+      if (sg.ev.type === 'flip') animateArm(sg.ev.i, sg.ev.j, sg.ev.dir, now - lagReal, FLIP_MS / speed);
+      else if (sg.ev.type === 'land') landBall(f.idx, sg.ev.bin, f.path);
+    }
+  }
+
+  function landBall(idx, k, path) {
+    binBalls[k].push(idx);
+    landed++;
+    logEntries.push({ idx, path });
+    cacheDirty = true; uiDirty = true;
+  }
+
+  // ---------- simulation control
+  function releaseBall() {
+    if (released === 0) snapshot = cloneState(machine.state);
+    const res = machine.drop();
+    flight = buildFlight(res, released++);
+    lastTraj = flight;
+    uiDirty = true;
+  }
+
+  function stopPlaying() { playing = false; autoRun = false; uiDirty = true; }
+
+  function advance(simDt, now) {
+    let guard = 0;
+    while (simDt > 0 && guard++ < 100000) {
+      if (!flight) {
+        if (autoRun && released < total) releaseBall();
+        else { stopPlaying(); return; }
+      }
+      const step = Math.min(simDt, flight.total - flight.t);
+      flight.t += step; simDt -= step;
+      fireEvents(flight, now, simDt);
+      if (flight.t >= flight.total - 1e-9) {
+        flight = null;
+        if (!autoRun || released >= total) { stopPlaying(); return; }
+      }
+    }
+  }
+
+  const finished = () => !flight && released >= total;
+  const canEdit = () => !playing && !flight;
+
+  function startPause() {
+    if (playing) { stopPlaying(); return; }
+    if (finished()) return;
+    autoRun = true; playing = true; uiDirty = true;
+  }
+  function oneBall() {
+    if (finished()) return;
+    if (!flight) releaseBall();
+    autoRun = false; playing = true; uiDirty = true;
+  }
+  function finishAll() {
+    if (finished()) return;
+    const now = performance.now();
+    if (flight) { flight.t = flight.total; fireEvents(flight, now, 0); flight = null; }
+    while (released < total) {
+      const idx = released++;
+      if (idx === 0) snapshot = cloneState(machine.state);
+      const res = machine.drop();
+      binBalls[res.bin].push(idx); landed++;
+      logEntries.push({ idx, path: res.path });
+    }
+    syncVis(BULK_FLIP_MS);
+    stopPlaying(); cacheDirty = true;
+  }
+
+  function clearRun() {
+    playing = false; autoRun = false; flight = null; lastTraj = null;
+    released = 0; landed = 0;
+    binBalls = Array.from({ length: n + 1 }, () => []);
+    logEntries = [];
+    cacheDirty = true; uiDirty = true;
+  }
+  function resetRun() {
+    clearRun();
+    machine.reset(snapshot || machine.state);
+    syncVis(BULK_FLIP_MS);
+  }
+  function stateFor(mode) {
+    if (mode === 'R') return filledState(n, 'R');
+    if (mode === 'random') return randomState(n, seed);
+    return filledState(n, 'L');
+  }
+  function applyPreset(mode) {
+    clearRun();
+    initMode = mode;
+    snapshot = null;
+    machine.reset(stateFor(mode));
+    syncVis(BULK_FLIP_MS);
+  }
+  function setN(newN) {
+    n = newN;
+    total = 2 ** n;
+    el.count.value = total;
+    if (initMode === 'custom') initMode = 'L';
+    G = buildGeom(n);
+    machine = new Machine(n, stateFor(initMode));
+    snapshot = null;
+    clearRun();
+    initVis();
+    rebuildColors();
+    layout();
+  }
+  function setCount(v) {
+    v = Math.max(1, Math.min(4096, Math.round(v) || 1));
+    if (v < released) resetRun();
+    total = v;
+    el.count.value = v;
+    if (playing && autoRun && !flight && released >= total) stopPlaying();
+    rebuildColors(); uiDirty = true;
+  }
+
+  // ---------- layout / rendering
+  function layout() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = Math.max(1, r.width), ch = Math.max(1, r.height);
+    canvas.width = cache.width = Math.round(cw * dpr);
+    canvas.height = cache.height = Math.round(ch * dpr);
+    const sc = Math.min(cw / G.W, ch / G.H, 130) * 0.97;
+    view = { dpr, cw, ch, sc, ox: cw / 2, oy: (ch - G.H * sc) / 2 - G.top * sc };
+    cacheDirty = true;
+  }
+  const setBoard = c => c.setTransform(view.dpr * view.sc, 0, 0, view.dpr * view.sc, view.dpr * view.ox, view.dpr * view.oy);
+  function text(c, str, bx, by, px, color, align = 'center', weight = 600) {
+    c.save();
+    c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    c.font = `${weight} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color;
+    c.fillText(str, view.ox + bx * view.sc, view.oy + by * view.sc);
+    c.restore();
+  }
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r);
+    c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r);
+    c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r);
+    c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r);
+    c.closePath();
+  }
+  function drawBall(c, x, y, r, color) {
+    c.beginPath(); c.arc(x, y, r, 0, TAU);
+    c.fillStyle = color; c.fill();
+    c.lineWidth = r * 0.13; c.strokeStyle = 'rgba(0,0,0,.28)'; c.stroke();
+    c.beginPath(); c.arc(x - r * 0.33, y - r * 0.36, r * 0.32, 0, TAU);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+  }
+
+  function drawStatic() {
+    const c = cctx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cache.width, cache.height);
+    setBoard(c);
+    const { yApex, yBase, half, yb, tubeTop, tubeBot, colBot } = G;
+
+    // triangular frame and board
+    c.beginPath(); c.moveTo(0, yApex); c.lineTo(half, yBase); c.lineTo(-half, yBase); c.closePath();
+    const gr = c.createLinearGradient(0, yApex, 0, yBase);
+    gr.addColorStop(0, C.boardTop); gr.addColorStop(1, C.boardBot);
+    c.fillStyle = gr; c.fill();
+    c.lineJoin = 'round'; c.lineWidth = 0.26; c.strokeStyle = C.frame; c.stroke();
+    c.lineWidth = 0.035; c.strokeStyle = C.frameHi; c.stroke();
+
+    // dividers between the bin tubes
+    const left = -(n + 1) / 2, right = (n + 1) / 2;
+    c.lineWidth = 0.03; c.strokeStyle = C.combEdge; c.fillStyle = C.comb;
+    for (let w = 0; w <= n + 1; w++) {
+      const x = left + w;
+      const lt = w > 0 ? binX(w - 1) + TUBE_W / 2 : null;   // right edge of tube on the left
+      const rt = w <= n ? binX(w) - TUBE_W / 2 : null;      // left edge of tube on the right
+      c.beginPath();
+      if (lt === null) { c.moveTo(x - 0.12, yb); c.lineTo(x, yb); }
+      else c.moveTo(x, yb);
+      if (rt !== null) { c.lineTo(rt, tubeTop); c.lineTo(rt, tubeBot); } else { c.lineTo(x + 0.12, yb); c.lineTo(x + 0.12, tubeBot); }
+      if (lt !== null) { c.lineTo(lt, tubeBot); c.lineTo(lt, tubeTop); } else c.lineTo(x - 0.12, tubeBot);
+      c.closePath(); c.fill(); c.stroke();
+    }
+
+    // tubes
+    for (let k = 0; k <= n; k++) {
+      const x = binX(k) - TUBE_W / 2;
+      c.fillStyle = C.glass; c.fillRect(x, tubeTop, TUBE_W, tubeBot - tubeTop);
+      c.lineWidth = 0.025; c.strokeStyle = C.glassEdge; c.strokeRect(x, tubeTop, TUBE_W, tubeBot - tubeTop);
+    }
+
+    // balls in bins: one column per bin, a common vertical scale for all bins
+    const p = pitchFor(maxBin());
+    const full = p >= 2 * R - 1e-9;
+    const tinyPx = p * view.sc < 2.2;
+    for (let k = 0; k <= n; k++) {
+      const bx = binX(k), list = binBalls[k];
+      for (let m = 0; m < list.length; m++) {
+        const col = ballColor(list[m]);
+        if (full) drawBall(c, bx, colBot - R - 2 * R * m, R, col);
+        else if (tinyPx) {
+          c.fillStyle = col;
+          c.fillRect(bx - R * 0.96, colBot - p * (m + 1), 2 * R * 0.96, p + 0.6 / view.sc);
+        } else {
+          c.beginPath(); c.ellipse(bx, colBot - p * m - p / 2, R * 0.96, p / 2, 0, 0, TAU);
+          c.fillStyle = col; c.fill();
+          c.lineWidth = 0.012; c.strokeStyle = 'rgba(0,0,0,.25)'; c.stroke();
+        }
+      }
+    }
+
+    // floor
+    c.fillStyle = C.floor;
+    roundRect(c, left - 0.2, tubeBot, right - left + 0.4, 0.13, 0.04); c.fill();
+
+    // counters
+    const fpx = Math.max(10, Math.min(17, 0.24 * view.sc));
+    for (let k = 0; k <= n; k++) text(c, String(binBalls[k].length), binX(k), yb - 0.22, fpx, C.count);
+  }
+
+  function drawArm(c, i, j, ang, hovered) {
+    const P = pivot(i, j);
+    if (hovered) {
+      c.beginPath(); c.arc(P.x, P.y, 0.43, 0, TAU);
+      c.fillStyle = C.hover; c.fill();
+      c.lineWidth = 0.025; c.strokeStyle = C.hoverEdge; c.stroke();
+    }
+    // shadow
+    c.save(); c.translate(P.x + 0.03, P.y + 0.05); c.rotate(ang);
+    roundRect(c, -ARM, -ARM_T / 2, 2 * ARM, ARM_T, ARM_T / 2);
+    c.fillStyle = 'rgba(60,35,10,.16)'; c.fill();
+    c.restore();
+    // arm
+    c.save(); c.translate(P.x, P.y); c.rotate(ang);
+    roundRect(c, -ARM, -ARM_T / 2, 2 * ARM, ARM_T, ARM_T / 2);
+    c.fillStyle = C.arm; c.fill();
+    roundRect(c, -ARM + 0.03, -ARM_T / 2 + 0.012, 2 * ARM - 0.06, ARM_T * 0.32, ARM_T * 0.16);
+    c.fillStyle = C.armHi; c.fill();
+    c.restore();
+    // pivot peg
+    c.beginPath(); c.arc(P.x, P.y, PEG, 0, TAU);
+    c.fillStyle = C.brass; c.fill();
+    c.lineWidth = 0.015; c.strokeStyle = 'rgba(80,50,10,.6)'; c.stroke();
+    c.beginPath(); c.arc(P.x - PEG * 0.3, P.y - PEG * 0.3, PEG * 0.35, 0, TAU);
+    c.fillStyle = C.brassHi; c.fill();
+  }
+
+  function drawHopper(c) {
+    c.beginPath();
+    c.moveTo(-0.5, HOP_TOP); c.lineTo(0.5, HOP_TOP);
+    c.lineTo(TUBE_W / 2, HOP_NECK); c.lineTo(TUBE_W / 2, CHUTE_MOUTH);
+    c.lineTo(-TUBE_W / 2, CHUTE_MOUTH); c.lineTo(-TUBE_W / 2, HOP_NECK);
+    c.closePath();
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.fill();
+    c.lineJoin = 'round'; c.lineWidth = 0.05; c.strokeStyle = C.frame; c.stroke();
+    const rem = total - released;
+    for (let m = 0; m < Math.min(rem, 4); m++) {
+      const y = QUEUE_Y - m * (2 * R + 0.012);
+      if (y - R < HOP_TOP) break;
+      drawBall(c, 0, y, R, ballColor(released + m));
+    }
+    if (rem > 0) text(c, `${rem} left`, 0.62, 0.36, Math.max(11, Math.min(14, 0.2 * view.sc)), C.ink, 'left', 500);
+  }
+
+  function drawPath(c, f, live) {
+    const pts = f.pts;
+    const col = ballColor(f.idx);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.lineWidth = 0.045; c.strokeStyle = col;
+    if (!live) {
+      c.globalAlpha = 0.55;
+      c.beginPath(); pts.forEach((p, q) => (q ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke();
+      c.globalAlpha = 1;
+      return;
+    }
+    const cur = flightPos(f);
+    let q = 0;
+    c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+    while (q < pts.length && pts[q].t <= f.t) { c.lineTo(pts[q].x, pts[q].y); q++; }
+    c.lineTo(cur.x, cur.y);
+    c.globalAlpha = 0.85; c.stroke();
+    c.beginPath(); c.moveTo(cur.x, cur.y);
+    for (; q < pts.length; q++) c.lineTo(pts[q].x, pts[q].y);
+    c.setLineDash([0.06, 0.08]); c.globalAlpha = 0.35; c.stroke();
+    c.setLineDash([]); c.globalAlpha = 1;
+  }
+
+  function draw(now) {
+    if (cacheDirty) { drawStatic(); cacheDirty = false; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cache, 0, 0);
+    setBoard(ctx);
+    const editable = canEdit();
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+      drawArm(ctx, i, j, angleAt(vis[i][j], now), editable && hover && hover.i === i && hover.j === j);
+    }
+    if (el.showPath.checked && lastTraj) drawPath(ctx, lastTraj, lastTraj === flight);
+    drawHopper(ctx);
+    if (flight) { const p = flightPos(flight); drawBall(ctx, p.x, p.y, R, ballColor(flight.idx)); }
+  }
+
+  // ---------- UI
+  function fmtSpeed(s) { return s < 1 ? s.toFixed(2) + '×' : s < 10 ? s.toFixed(1) + '×' : Math.round(s) + '×'; }
+  function readSpeed() {
+    speed = 0.1 * Math.pow(1000, el.speed.value / 1000);   // 0.1× … 100×
+    el.speedVal.textContent = fmtSpeed(speed);
+  }
+
+  function renderLog() {
+    if (logRendered > logEntries.length) { el.log.textContent = ''; logRendered = 0; }
+    if (el.logBox.hidden || logRendered === logEntries.length) return;
+    const stick = el.log.scrollTop + el.log.clientHeight >= el.log.scrollHeight - 4;
+    const frag = document.createDocumentFragment();
+    for (; logRendered < logEntries.length; logRendered++) {
+      const e = logEntries[logRendered];
+      const li = document.createElement('li');
+      const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = ballColor(e.idx);
+      const ix = document.createElement('span'); ix.className = 'idx'; ix.textContent = '#' + (e.idx + 1);
+      const w = document.createElement('span'); w.className = 'w'; w.textContent = e.path;
+      li.append(dot, ix, w); frag.appendChild(li);
+    }
+    el.log.appendChild(frag);
+    if (stick) el.log.scrollTop = el.log.scrollHeight;
+  }
+
+  function updateUI() {
+    uiDirty = false;
+    const done = finished();
+    el.start.textContent = playing ? 'Pause' : 'Start';
+    el.start.disabled = done && !playing;
+    el.one.disabled = done;
+    el.finish.disabled = done;
+    for (const b of [el.allL, el.allR, el.rand, el.seed]) b.disabled = playing;
+    el.allL.classList.toggle('active', initMode === 'L');
+    el.allR.classList.toggle('active', initMode === 'R');
+    el.rand.classList.toggle('active', initMode === 'random');
+    [...el.rows.children].forEach((b, i) => b.classList.toggle('active', i + 1 === n));
+    el.pow2.classList.toggle('active', total === 2 ** n);
+    el.status.textContent = `${landed} of ${total} balls in the bins`;
+    if (logEntries.length < logRendered) { el.log.textContent = ''; logRendered = 0; }
+    renderLog();
+  }
+
+  function boardPoint(ev) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (ev.clientX - r.left - view.ox) / view.sc, y: (ev.clientY - r.top - view.oy) / view.sc };
+  }
+  function hitSeesaw(p) {
+    const i = Math.round((p.y - Y0) / DY);
+    if (i < 0 || i >= n) return null;
+    const j = Math.round(p.x + i / 2);
+    if (j < 0 || j > i) return null;
+    const P = pivot(i, j);
+    return Math.abs(p.x - P.x) < 0.44 && Math.abs(p.y - P.y) < 0.32 ? { i, j } : null;
+  }
+
+  // build rows selector
+  for (let k = 1; k <= 8; k++) {
+    const b = document.createElement('button');
+    b.textContent = k; b.title = `${k} row${k > 1 ? 's' : ''}`;
+    b.addEventListener('click', () => setN(k));
+    el.rows.appendChild(b);
+  }
+
+  canvas.addEventListener('pointermove', ev => {
+    hover = hitSeesaw(boardPoint(ev));
+    canvas.style.cursor = hover ? (canEdit() ? 'pointer' : 'not-allowed') : 'default';
+  });
+  canvas.addEventListener('pointerleave', () => { hover = null; canvas.style.cursor = 'default'; });
+  canvas.addEventListener('click', ev => {
+    const h = hitSeesaw(boardPoint(ev));
+    if (!h || !canEdit()) return;
+    machine.toggle(h.i, h.j);
+    animateArm(h.i, h.j, machine.state[h.i][h.j], performance.now(), EDIT_FLIP_MS);
+    initMode = 'custom'; uiDirty = true;
+  });
+
+  el.start.addEventListener('click', startPause);
+  el.one.addEventListener('click', oneBall);
+  el.finish.addEventListener('click', finishAll);
+  el.reset.addEventListener('click', resetRun);
+  el.allL.addEventListener('click', () => applyPreset('L'));
+  el.allR.addEventListener('click', () => applyPreset('R'));
+  el.rand.addEventListener('click', () => {
+    seed = Math.floor(Math.random() * 1e6);
+    el.seed.value = seed;
+    applyPreset('random');
+  });
+  el.seed.addEventListener('change', () => {
+    const v = parseInt(el.seed.value, 10);
+    if (!Number.isFinite(v) || v < 0) { el.seed.value = seed; return; }
+    seed = v >>> 0; el.seed.value = seed;
+    applyPreset('random');
+  });
+  el.count.addEventListener('change', () => setCount(parseInt(el.count.value, 10)));
+  el.pow2.addEventListener('click', () => setCount(2 ** n));
+  el.speed.addEventListener('input', readSpeed);
+  el.showLog.addEventListener('change', () => { el.logBox.hidden = !el.showLog.checked; uiDirty = true; });
+  window.addEventListener('keydown', ev => {
+    if (ev.code !== 'Space' || /INPUT|BUTTON|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    ev.preventDefault(); startPause();
+  });
+  new ResizeObserver(() => layout()).observe(stage);
+
+  // ---------- boot
+  el.seed.value = seed;
+  readSpeed();
+  setN(5);
+
+  let lastNow = performance.now();
+  function frame(now) {
+    const dt = Math.min(now - lastNow, 250);
+    lastNow = now;
+    if (playing) advance(dt * speed, now);
+    if (uiDirty) updateUI();
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
