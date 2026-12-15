@@ -1,0 +1,150 @@
+# Task: Scene 1 — the setting of the LGV lemma (graph, paths, families, matrix)
+
+Build the first part of the visualization: the opening scene of the film. It introduces
+the objects the LGV lemma talks about. Stop at the matrix
+
+Follow the project stack and architecture doc (TypeScript, SVG, GSAP timeline,
+KaTeX, math core separate from rendering).
+
+## What the viewer must see, in this order
+
+1. **A directed acyclic graph.**
+   - A small DAG drawn in 2D, roughly 10–14 vertices.
+   - All edges point in one general direction (e.g. left to right), so it is
+     visually obvious that there are no cycles.
+   - A short caption states: directed graph, no directed cycles.
+
+2. **Three sources A₁, A₂, A₃.**
+   - Three chosen vertices, highlighted and labelled.
+   - Not necessarily a real sources on the graph
+
+3. **Three sinks B₁, B₂, B₃.**
+   - Three chosen vertices, highlighted and labelled.
+   - Make clear these are *chosen* vertices, not necessarily vertices with no
+     outgoing edges. 
+
+4. **Definition: path.**
+   - A directed path is a sequence of vertices following edge directions.
+   - Show one example path from some Aᵢ to some Bⱼ, drawn by animating along its edges.
+   - Caption with the formal definition.
+
+5. **Definition: family of paths.**
+   - A family is a choice of one path from each source, P₁, P₂, P₃, with
+     Pᵢ: Aᵢ → B_σ(i), where σ is a permutation of {1, 2, 3}.
+     Every sink receives exactly one path.
+   - Show one example family, each path in its own colour, and display σ.
+   - At this stage, paths in a family are allowed to share vertices. Say so
+     explicitly in the caption.
+
+6. **The matrix M.**
+   - Define M_ij = number of directed paths from Aᵢ to Bⱼ.
+   - Show how one entry is obtained: highlight the paths from one Aᵢ to one Bⱼ
+     one by one while a counter increases, then the number moves into its cell.
+   - Then fill the remaining cells (faster), ending with the full 3×3 matrix
+     next to the graph.
+
+## Mathematical requirements
+
+- Notation exactly as above: Aᵢ, Bⱼ, Pᵢ, σ, M_ij.
+- All path counts are computed by the math core from the graph, never hardcoded.
+  Add a unit test that checks every M_ij against brute-force path enumeration.
+- Choose the graph so that the matrix is interesting but readable: entries small
+  enough to count by eye (roughly 0–6), at least one zero entry is fine, and
+  not every entry equal.
+- Do not use the words "determinant", "sign" or "non-intersecting" in this scene.
+
+## Presentation requirements
+
+- Captions are short, one sentence each. Formulas via KaTeX.
+- The scene is a GSAP timeline segment with labels for each step above
+  (graph, sources, sinks, path, family, matrix), so chapter buttons and the
+  scrubber can jump to them.
+- All animation is driven by view parameters; the graph and counts come from state.
+- With prefers-reduced-motion, show the final frame of each step as a static
+  image with the same caption.
+
+## Done when
+
+- Scrubbing back and forth through the scene always shows a consistent picture.
+- Each step can be reached directly by its label.
+- The matrix shown matches the unit-tested path counts.
+
+
+
+I Append the next scenes:
+
+
+# Task: Scene 2 — Leibniz formula as a signed count of families
+
+Continue from Scene 1 using the same graph, the same sources A₁, A₂, A₃,
+sinks B₁, B₂, B₃ and the same matrix M (it stays on screen).
+Goal: show that det M equals the number of families counted with the sign of
+their permutation. The audience already knows the Leibniz formula; show only
+its combinatorial meaning, briefly.
+
+Follow the project stack and architecture doc.
+
+## What the viewer must see, in this order
+
+1. **The formula.**
+   - Display once (KaTeX):
+     det M = Σ_σ sign(σ) · M_{1,σ(1)} · M_{2,σ(2)} · M_{3,σ(3)}.
+   - One-sentence caption: the sum runs over all 6 permutations σ of {1, 2, 3}.
+
+2. **σ is a permutation: row i ↦ column σ(i).**
+   - In the matrix, highlight the cells (i, σ(i)): exactly one per row and
+     one per column. Show σ in one-line notation next to the matrix.
+   - On the graph, the same σ is shown as the pairing Aᵢ → B_σ(i): each source
+     and the sink it is paired with share a colour (the colour of row i).
+     Caption: σ tells us from which source to which sink we build a path.
+
+3. **Sign of σ = parity of the permutation.**
+   - sign(σ) = +1 if the permutation is even, −1 if it is odd.
+
+4. **Product = number of families with this σ (one σ in detail).**
+   - Pick one σ whose three entries are all non-zero and not all equal to 1.
+   - For each source Aᵢ, show how many paths go to B_σ(i) (the highlighted entry).
+   - Explain that a family with this σ is an independent choice of one path per
+     source, so the number of families is the product.
+   - Flash a few example families in quick succession (each path in the colour
+     of its row) while a counter runs up to the product.
+
+5. **All six permutations.**
+   - A compact table, one row per σ: one-line notation, a mini matrix with the
+     cells (i, σ(i)) highlighted, sign, the product of entries written out,
+     the number of families, the signed contribution.
+   - Rows with product 0 are shown greyed out (no families with that σ).
+   - Rows appear quickly one after another; no detailed animation per row.
+
+6. **The total.**
+   - Sum the signed contributions; the result equals det M.
+   - Final statement (KaTeX): det M = Σ over all families of sign(σ).
+   - Caption makes explicit that every family is counted here, including
+     families whose paths share vertices.
+
+## Mathematical requirements
+
+- All numbers (path counts, products, signs, the total) come from the math core.
+- Unit tests:
+  - Σ_σ sign(σ) · Π M_{i,σ(i)} equals det M computed independently
+    (exact integer arithmetic, Bareiss).
+  - The same value equals Σ sign(σ) over all families from brute-force path
+    enumeration.
+- Do not use the word "non-intersecting" and do not mention cancellation or
+  tail-swapping in this scene.
+
+## Presentation requirements
+
+- Short one-sentence captions; formulas via KaTeX.
+- Colour convention: row i of M, source Aᵢ and the path starting at Aᵢ share
+  one colour throughout the film.
+- GSAP timeline segment with labels: formula, permutation, sign, one-sigma,
+  all-sigmas, total. Chapter buttons and the scrubber can jump to each.
+- Animation driven by view parameters only; state comes from the core.
+- prefers-reduced-motion: static final frame of each step with the same caption.
+
+## Done when
+
+- The six rows add up visibly to the same number as det M.
+- Scrubbing through the scene always shows a consistent picture.
+- Colours and notation match Scene 1.

@@ -1,0 +1,117 @@
+At the scene 0, you don't need to set the lattice formally with the basis. Look, let there be lattice in a way that the plane is divided into triangles and vertices but don't say there is lattice.
+
+At one point you show on the right from the main hexagon which form of rhombs there are. But make them that they fit into this lattice, since now it doesn't look very cool when they don't fit. 
+
+When you say that hexagon has many different tilings don't rotate small hexagons just show many different tiling as combinations changing without much animation just the tiling changes instantly a few times, so that viewers assure there are many different.
+
+You formally introduce the lattice only at the scene 5. 
+
+When you shear you say let's shear the picture a bit for convinience.
+
+
+
+
+# Task: Scene 4 — the hidden lattice, strips, the bijection with paths, and the shear to ℤ²
+
+Continue from Scene 4 (hexagon a × b × c with vertical sides of length c, rhombus
+tilings, main example a = b = c = 2; no lattice has been shown so far).
+Goal: make the argument rigorous by revealing the lattice behind any tiling,
+show that a tiling is the same thing as c strips of rhombi, that strips are
+lattice paths, and shear the picture into the square lattice ℤ².
+Stop before the matrix and the determinant.
+
+Follow the project stack and architecture doc.
+
+## Terminology (used in captions)
+
+- Vertical rhombus: a rhombus that has vertical sides. Two kinds:
+  up-rhombus (sides vertical and along e₁) and down-rhombus (sides vertical
+  and along e₂), where e₁, e₂ are the unit vectors along the two non-vertical
+  side directions of the hexagon, both pointing to the right.
+- Horizontal rhombus: a rhombus with no vertical sides (sides along e₁ and e₂).
+
+## What the viewer must see, in this order
+
+
+
+2. **Two facts about rhombi and triangles.**
+   - Every unit triangle has exactly one vertical edge.
+   - Two triangles glued along their vertical edge form a horizontal rhombus
+     (that edge is its inner diagonal). Otherwise the rhombus is vertical and has
+     exactly two vertical sides, a left one and a right one, one lattice column apart.
+
+3. **Local rule** at a vertical edge e inside the hexagon, in any tiling:
+   either e is the diagonal of a horizontal rhombus, or there is exactly one
+   vertical rhombus on its left and exactly one on its right.
+   On the left side of the hexagon, each unit vertical edge has exactly one
+   vertical rhombus on its right (the triangle beyond it is outside the hexagon).
+
+4. **Growing the strips.** From each of the c unit vertical edges on the left
+   side, a strip grows rhombus by rhombus: enter a vertical rhombus through one
+   vertical side, leave through the opposite one, continue into the unique
+   vertical rhombus on the other side. Strip k uses the film's colour for A_k / row k.
+
+5. **Why strips behave well** (captions while strips grow):
+   - a strip never gets stuck: by the local rule there is always exactly one
+     next rhombus;
+   - every step moves exactly one column to the right, so a strip never turns
+     back and reaches the right side after exactly a + b rhombi;
+   - a strip is determined uniquely in both directions from any of its vertical
+     edges, so two different strips share no vertical edge and no rhombus;
+   - every vertical rhombus lies on exactly one strip (follow it to the left side);
+   - all the remaining rhombi are horizontal.
+
+6. **The way back: strips determine the tiling.** Show only the strips, then
+   fill the rest: every remaining triangle must be glued to its neighbour across
+   its vertical edge, so the horizontal rhombi are forced. Conclude:
+   tilings ↔ systems of c strips from the left side to the right side sharing
+   no vertical edge.
+
+7. **Strips are paths.** Represent each vertical edge by its lower endpoint
+   (a dot). A strip becomes a path through these dots: an up-rhombus is a step
+   along e₁, a down-rhombus is a step along e₂. "No shared vertical edge" means
+   "no shared vertex".
+
+8. **The shear to ℤ².** Animate the linear map
+   M(t) = (1 − t)·I + t·L, t from 0 to 1, where L(e₁) = (0, 1) (up) and
+   L(e₂) = (1, 0) (right), applied to the whole picture (lattice, rhombi,
+   strips, dots).
+   - The triangular lattice becomes ℤ²; horizontal rhombi become unit squares
+     and can fade out at the end.
+   - Strips become lattice paths with steps up and right.
+   - The vertical left side becomes a diagonal: the sources land at
+     A_k = (1 − k, k − 1); the right side gives the sinks
+     B_k = (b + 1 − k, a + k − 1), k = 1..c (k = 1 is the lowest edge). Label them.
+   - Let the viewer also scrub t manually (this frame is reused as an
+     interactive block below the film).
+
+9. **Conclusion (KaTeX caption).**
+   Number of tilings = number of families of vertex-disjoint up/right lattice
+   paths A_k → B_k, k = 1..c.
+
+## Mathematical requirements
+
+- Implemented in the math core: strips from a tiling, tiling from strips (forced
+  fill), vertical-edge → lattice-point map, the shear M(t).
+- Unit tests:
+  - for all a, b, c ≤ 4 and every tiling T: tilingFromStrips(strips(T)) = T;
+    strips are pairwise disjoint (no shared vertical edge), each has a + b
+    rhombi, every vertical rhombus is on exactly one strip;
+  - for all a, b, c ≤ 3: the number of tilings equals the number of
+    vertex-disjoint families A_k → B_k found by brute-force path enumeration;
+  - det M(t) > 0 for t in [0, 1].
+- Do not mention the matrix, determinants or signs in this scene.
+
+## Presentation requirements
+
+- Short one-sentence captions; formulas via KaTeX. No cubes or 3D.
+- Rhombus colours from Scene 4; strip colours follow the film's convention.
+- GSAP timeline segment with labels: hidden-lattice, facts, local-rule, strips,
+  strip-properties, way-back, strips-are-paths, shear, conclusion.
+- Animation driven by view parameters only; state comes from the core.
+- prefers-reduced-motion: static final frame of each step with the same caption.
+
+## Done when
+
+- Every claim in steps 3–6 is visible on the picture while its caption is shown.
+- The shear can be scrubbed back and forth with a consistent picture at every t.

@@ -1,0 +1,40 @@
+## What the viewer must see, in this order
+
+1. **The graph on the hexagon's lattice vertices.**
+   - The finite directed graph G: vertices are the integer points of the
+     rectangle [1 − c, b] × [0, a + c − 1], edges go one step right or one step up.
+   - G has no cycles: u + w increases by 1 along every edge.
+   - Sources A_1..A_c, sinks B_1..B_c highlighted, in the visual style of the
+     Scene 1 graph (a deliberate callback).
+
+3. **Only σ = id can be non-intersecting.**
+   - Take a family with σ ≠ id; pick i < j with σ(i) > σ(j).
+   - Sweep the diagonal u + w = s from s = 0 to s = a + b. On each diagonal each
+     path has exactly one point; show d(s) = (u of P_i) − (u of P_j).
+   - d starts positive, ends negative, changes by at most 1 per step, so it hits 0:
+     the two paths share a vertex there. Highlight that vertex.
+
+4. **LGV gives the count.**
+   - Lemma: det M = Σ over non-intersecting families of sign(σ).
+   - All non-intersecting families have σ = id, sign +1, so det M = their number.
+   - By Scene 5 these families are in bijection with the tilings:
+     det M = number of tilings.
+
+5. **The matrix entries.**
+   - M_km = number of up/right paths A_k → B_m.
+   - Animate one entry: b + k − m steps right and a + m − k steps up, a + b steps
+     in total; choosing which of them go right gives C(a + b, b + k − m).
+   - If b + k − m < 0 or a + m − k < 0, the entry is 0.
+
+6. **The example 2 × 2 × 2.**
+   - M = [[6, 4], [4, 6]], det M = 20.
+   - Show several of the 20 non-intersecting families next to their tilings
+     (path family ↔ tiling, using the Scene 5 correspondence).
+
+7. **The answer (KaTeX).**
+   - Number of tilings of the hexagon a × b × c =
+     det [ C(a + b, b + k − m) ]_{k,m = 1..c}.
+   - A small table for a few (a, b, c): the determinant next to MacMahon's product
+     formula ∏_{i=1..a} ∏_{j=1..b} (i + j + c − 1)/(i + j − 1), with a caption
+     that the product is a known evaluation of this determinant, not part of
+     the LGV argument.

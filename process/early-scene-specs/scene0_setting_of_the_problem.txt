@@ -1,0 +1,66 @@
+# Task: Scene 4 — the rhombus tiling problem (statement only)
+
+Before all of the scene we have now the screen is going to become opact and the scene 1 will start. This scene
+only poses the problem: tile a hexagon with rhombi, and ask how many ways there
+are. No strips, no paths, no matrix, no answer yet.
+
+Follow the project stack and architecture doc.
+
+## What the viewer must see, in this order
+
+1. **Triangular lattice.**
+   - Lattice points ℤe₁ + ℤe₂ with |e₁| = |e₂| = 1 and a 60° angle.
+   - Lines through the points in the three directions e₁, e₂, e₁ − e₂ appear and
+     cut the plane into unit equilateral triangles.
+   - Orientation: e₁ − e₂ is vertical (needed by later scenes).
+
+2. **The hexagon.**
+   - A hexagon with angles 120° and sides a, b, c, a, b, c drawn along lattice
+     lines, the two sides of length c vertical. Label the side lengths.
+   - Main example: a = b = c = 2. Its unit triangles are highlighted.
+
+3. **Rhombus.**
+   - Two unit triangles sharing an edge form a rhombus (60° and 120° angles).
+   - Show the three possible orientations, one per direction of the shared edge,
+     each in its own flat colour. Use these three colours for rhombi throughout
+     the rest of the film.
+
+4. **Tiling.**
+   - A tiling of the hexagon = covering it by rhombi with no gaps and no overlaps,
+     i.e. splitting all its triangles into adjacent pairs.
+   - Animate one tiling being built: pairs of triangles merge into rhombi.
+
+5. **There are many tilings.**
+   - Show the same hexagon with several different tilings, transitioning
+     between them (e.g. by rotating a small hexagon made of three rhombi by 180°,
+     or by cross-fading).
+
+6. **The question (KaTeX caption).**
+   - "How many rhombus tilings does the hexagon a × b × c have?"
+   - Keep the 2 × 2 × 2 hexagon on screen; the answer comes in later scenes.
+
+## Mathematical requirements
+
+- Tilings come from the math core (single source of truth as in the stack doc),
+  never drawn by hand. Every tiling shown is checked to cover each triangle
+  exactly once.
+- Unit test: for all a, b, c ≤ 6, every tiling produced by the core uses each
+  triangle exactly once and has ab + bc + ca rhombi.
+- Do not reveal the number of tilings, and do not mention strips, paths,
+  determinants or the LGV lemma in this scene.
+
+## Presentation requirements
+
+- Colours are labels for the three orientations only. Do not talk about cubes
+  or 3D, even if the colouring makes rhombi look like cubes.
+- Short one-sentence captions; formulas via KaTeX.
+- GSAP timeline segment with labels: lattice, hexagon, rhombus, tiling,
+  many-tilings, question.
+- Animation driven by view parameters only; state comes from the core.
+- prefers-reduced-motion: static final frame of each step with the same caption.
+
+## Done when
+
+- The viewer can tell what a rhombus, a tiling and the hexagon a × b × c are
+  from the pictures alone.
+- Scrubbing through the scene always shows a consistent picture.

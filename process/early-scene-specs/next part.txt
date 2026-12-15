@@ -1,0 +1,74 @@
+# Task: Scene 2 — Leibniz formula as a signed count of families
+
+Continue from Scene 1 using the same graph, the same sources A₁, A₂, A₃,
+sinks B₁, B₂, B₃ and the same matrix M (it stays on screen).
+Goal: show that det M equals the number of families counted with the sign of
+their permutation. The audience already knows the Leibniz formula; show only
+its combinatorial meaning, briefly.
+
+Follow the project stack and architecture doc.
+
+## What the viewer must see, in this order
+
+1. **The formula.**
+   - Display once (KaTeX):
+     det M = Σ_σ sign(σ) · M_{1,σ(1)} · M_{2,σ(2)} · M_{3,σ(3)}.
+   - One-sentence caption: the sum runs over all 6 permutations σ of {1, 2, 3}.
+
+2. **σ is a permutation: row i ↦ column σ(i).**
+   - In the matrix, highlight the cells (i, σ(i)): exactly one per row and
+     one per column. Show σ in one-line notation next to the matrix(disjoint cyclic).
+   - On the graph, the same σ is shown as the pairing Aᵢ → B_σ(i): each source
+     and the sink it is paired with share a colour (the colour of row i).
+     Caption: σ tells us from which source to which sink we build a path.
+
+3. **Sign of σ = parity of the permutation.**
+   - sign(σ) = +1 if the permutation is even, −1 if it is odd.
+
+4. **Product = number of families with this σ (one σ in detail).**
+   - Pick one σ whose three entries are all non-zero and not all equal to 1.
+   - For each source Aᵢ, show how many paths go to B_σ(i) (the highlighted entry).
+   - Say that a family with this σ is an independent choice of one path per
+     source, so the number of families is the product.
+   - Flash a few example families in quick succession (each path in the colour
+     of its row) while a counter runs up to the product.
++
+
+5. **All six permutations.**
+   - A compact table, one row per σ: one-line notation, a mini matrix with the
+     cells (i, σ(i)) highlighted, sign, the product of entries written out,
+     the number of families, the signed contribution.
+   - Rows with product 0 are shown greyed out (no families with that σ).
+   - Rows appear quickly one after another; no detailed animation per row.
+
+6. **The total.**
+   - Sum the signed contributions; the result equals det M.
+   - Final statement (KaTeX): det M = Σ over all families of sign(σ).
+
+
+## Mathematical requirements
+
+- All numbers (path counts, products, signs, the total) come from the math core.
+- Unit tests:
+  - Σ_σ sign(σ) · Π M_{i,σ(i)} equals det M computed independently
+    (exact integer arithmetic, Bareiss).
+  - The same value equals Σ sign(σ) over all families from brute-force path
+    enumeration.
+- Do not use the word "non-intersecting" and do not mention cancellation or
+  tail-swapping in this scene.
+
+## Presentation requirements
+
+- Short one-sentence captions; formulas via KaTeX.
+- Colour convention: row i of M, source Aᵢ and the path starting at Aᵢ share
+  one colour throughout the film.
+- GSAP timeline segment with labels: formula, permutation, sign, one-sigma,
+  all-sigmas, total. Chapter buttons and the scrubber can jump to each.
+- Animation driven by view parameters only; state comes from the core.
+- prefers-reduced-motion: static final frame of each step with the same caption.
+
+## Done when
+
+- The six rows add up visibly to the same number as det M.
+- Scrubbing through the scene always shows a consistent picture.
+- Colours and notation match Scene 1.

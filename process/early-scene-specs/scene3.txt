@@ -1,0 +1,99 @@
+# Task: Scene 3 — the tail-swapping involution and the LGV lemma
+
+Continue from Scene 2 using the same graph, sources A₁, A₂, A₃, sinks
+B₁, B₂, B₃, matrix M and colour convention (row i, source Aᵢ and path Pᵢ share
+one colour). Scene 2 ended with: det M = Σ over all families of sign(σ).
+Goal: build a sign-reversing involution φ on families, show that its fixed
+points are exactly the non-intersecting families, and conclude the LGV lemma.
+
+Follow the project stack and architecture doc.
+
+## Definitions used in this scene
+
+- Two paths intersect if they share a vertex (sources and sinks included:
+  a path passing through another path's source or sink counts).
+- A family is non-intersecting if no two of its paths share a vertex.
+
+## The rule (shown as a "rule card" that stays on screen)
+
+For a family with at least one shared vertex:
+1. i = the smallest index such that Pᵢ shares a vertex with another path.
+2. v = the first vertex along Pᵢ that lies on another path.
+3. j = the smallest index j ≠ i such that Pⱼ passes through v.
+4. Swap the parts of Pᵢ and Pⱼ after v.
+For a non-intersecting family, φ does nothing.
+
+While an example runs, highlight the line of the rule card being applied.
+
+## What the viewer must see, in this order
+
+1. **Goal.** Caption: we pair up families that have shared vertices with such rule so that
+   their signs cancel.
+
+2. **Rule card appears.**
+
+3. **Example A: a family where every line of the rule matters.**
+   Choose a family such that:
+   - Pᵢ (the selected path) shares two or more vertices with other paths, so
+     "first along Pᵢ" decides which one is v;
+   - v lies on at least two other paths, so "smallest j" decides j.
+   Step through lines 1–3, marking i, v, j on the graph. Then animate the swap:
+   the tails after v exchange places (each tail keeps moving smoothly to its
+   new owner, colours follow the source). Show σ before and after, and the
+   sign flipping. Mention that the new σ is σ composed with the transposition (i j).
+
+4. **Applying φ again returns the original family.**
+   Run the rule on the new family: it selects the same i, v, j. Swap again,
+   back to the original. Show the three reasons as short captions:
+   - same i: paths with smaller index are unchanged, and the set of vertices
+     covered by Pᵢ and Pⱼ together is unchanged;
+   - same v: the new Pᵢ agrees with the old one up to v, and vertices before v
+     lie on no other path;
+   - same j: the same paths pass through v.
+
+6. **A non-intersecting family is a fixed point.**
+   The rule finds nothing; the family stays as it is.
+
+8. **Summary of the three properties.**
+   - φ keeps intersecting families intersecting (both paths still pass through v);
+   - φ flips the sign (σ changes by a transposition);
+   - φ(φ(F)) = F.
+   Hence φ is a bijection between even and odd families with a shared vertex.
+
+9. **Cancellation on the actual graph.**
+   For the graph of Scenes 1–2, show the counts: even intersecting families,
+   odd intersecting families (equal), and the non-intersecting families with
+   their signs. Briefly animate a few pairs being matched and removed.
+
+10. **The LGV lemma (final statement, KaTeX).**
+    det M = Σ over non-intersecting families of sign(σ).
+    Show the numbers for this graph: the left side and the right side agree.
+    If the graph has a non-intersecting family with σ ≠ id, point out that it
+    contributes with its own sign.
+
+## Mathematical requirements
+
+- φ, the rule, the swap, signs and all counts are implemented in the math core;
+  examples are found by searching all families of the graph for ones with the
+  required properties, never drawn by hand.
+- Unit tests over all families of the graph:
+  - φ(φ(F)) = F for every family;
+  - sign(φ(F)) = −sign(F) whenever F has a shared vertex;
+  - φ(F) = F exactly when F is non-intersecting;
+  - Σ sign over non-intersecting families equals det M (Bareiss).
+- If the Scene 1 graph has no families suitable for Examples A, B or the
+  counterexample, adjust the graph (and Scene 1 with it) rather than faking an example.
+
+## Presentation requirements
+
+- Short one-sentence captions; formulas via KaTeX.
+- GSAP timeline segment with labels: goal, rule, example-a, involution,
+  example-b, fixed-point, counterexample, properties, cancellation, lemma.
+- Animation driven by view parameters only; state comes from the core.
+- prefers-reduced-motion: static final frame of each step with the same caption.
+
+## Done when
+
+- Every line of the rule card is visibly decisive in at least one example.
+- Scrubbing through the scene always shows a consistent picture.
+- The final equality holds with numbers computed by the core.
