@@ -1,6 +1,6 @@
 # Промпти до короткого фільму
 
-Мої повідомлення AI-асистенту (Claude Code), якими я крок за кроком задавав короткий фільм і статтю під ним.
+Мої повідомлення AI-асистенту (Claude Code), якими я крок за кроком задавав короткий фільм.
 Тексти наведено дослівно, з усіма описками; лише одну формулу, що зламалась при копіюванні, записано в один рядок. Повідомлення не про візуалізацію (git, здача роботи тощо) пропущено.
 
 ## Задум
@@ -54,18 +54,6 @@
 > In the end tell that in the a \times b \times c hexagon the matrix is like and show the look of the general member.
 
 > T(a,b,c)=det[C(a+b, b+i−j)]_{i,j=1}^c, I want that you write this in the end of the video but not the big c \times c matrix
-
-## Стаття з доведенням під фільмом
-
-> Now I need to create a detailed text below with animations clarigying all moments that are not as obvious and need to be proven. Can you think of such moments ?
-
-> Can you provide a full proof of this fact. Make it structured and readable in text. Use latex for all of the formulas
-
-> yeah can you put it like an article below the short film?
-
-> I've made a bit changes I deleted sections that I think I don't need but can you make a sections more human-readable, can you make them simpler and shorter even f it means losing a little bit of formality
-
-> there is a proof article 1 md. Can you delete all those numbers before the sections. Caan you delete bold and italica everywhere and change for mormal text. Change long - for a minuses. But let > be
 
 ## Оформлення сторінки
 
