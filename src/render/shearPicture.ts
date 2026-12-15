@@ -43,6 +43,8 @@ export interface ShearPicture {
   /** Screen position of a lattice point in the last drawn frame. */
   project(p: LatticePoint): Pt;
   group: SVGGElement;
+  /** Empty layer above the rhombi and the hexagon outline, below the lattice points, lines and dots. */
+  midLayer: SVGGElement;
 }
 
 const V = { m: 1, n: -1 };
@@ -60,6 +62,7 @@ export function createShearPicture(parent: Element, d: TilingStrips, opts: { sca
   const gTri = svg('g', {}, group);
   const gRh = svg('g', { 'stroke-linejoin': 'round' }, group);
   const gHex = svg('g', {}, group);
+  const midLayer = svg('g', {}, group);
   const gPts = svg('g', { fill: '#5b6270' }, group);
   const gLines = svg('g', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, group);
   const gDots = svg('g', {}, group);
@@ -152,7 +155,7 @@ export function createShearPicture(parent: Element, d: TilingStrips, opts: { sca
     });
   };
 
-  return { draw, project, group };
+  return { draw, project, group, midLayer };
 }
 
 /** Uniform light fill for the rhombi of strip k (the same for up- and down-rhombi). */

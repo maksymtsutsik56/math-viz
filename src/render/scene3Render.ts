@@ -28,14 +28,27 @@ const BOARD = { headY: 222, y0: 252, cardW: 88, cardH: 62, stepX: 96, stepY: 74,
 /** A path drawn as a morph between two polylines with the same number of points. */
 interface Morph { el: SVGPathElement; from: Pt[]; to: Pt[]; c0: string; c1: string }
 
-export function createScene3Renderer(h: Scene1Handles, s1: Scene1Data, s3: Scene3Data): (v: View) => void {
+/** Options of the rule card for the short film: its wording, an extra class, and how its lines appear. */
+export interface RuleCardText {
+  title?: string;
+  /** Text of the "does nothing" line; null leaves the line out. */
+  none?: string | null;
+  cardClass?: string;
+  /**
+   * Number of rule lines shown so far (k + fraction: line k + 1 fading in). Without it the card
+   * shows all its lines at once; with it, lines not reached yet take no space.
+   */
+  revealed?: (v: View) => number;
+}
+
+export function createScene3Renderer(h: Scene1Handles, s1: Scene1Data, s3: Scene3Data, text: RuleCardText = {}): (v: View) => void {
   const { before, after, trace, traceAfter } = s3.exampleA;
   const { i, j, v: vId } = trace;
   const n = before.paths.length;
   const col = (k: number): string => rowColor(k);
 
   // ================= overlay: rule card, notes, properties, lemma =================
-  const card = overlayPanel(h.overlay, 'rule-card');
+  const card = overlayPanel(h.overlay, text.cardClass ? `rule-card ${text.cardClass}` : 'rule-card');
   const ruleLines = [
     String.raw`$i$ = the smallest index such that $P_i$ shares a vertex with another path.`,
     String.raw`$v$ = the first vertex along $P_i$ that lies on another path.`,
@@ -43,10 +56,13 @@ export function createScene3Renderer(h: Scene1Handles, s1: Scene1Data, s3: Scene
     String.raw`Swap the parts of $P_i$ and $P_j$ after $v$.`,
   ];
   card.innerHTML =
-    `<div class="rule-title">${texToHtml(String.raw`The rule $\varphi$, for a family with a shared vertex`)}</div>` +
+    `<div class="rule-title">${texToHtml(text.title ?? String.raw`The rule $\varphi$, for a family with a shared vertex`)}</div>` +
     `<ol>${ruleLines.map((t, k) => `<li data-line="${k + 1}">${texToHtml(t)}</li>`).join('')}</ol>` +
-    `<div class="rule-none" data-line="5">${texToHtml(String.raw`For a non-intersecting family, $\varphi$ does nothing.`)}</div>`;
+    (text.none === null ? '' :
+      `<div class="rule-none" data-line="5">${texToHtml(text.none ?? String.raw`For a non-intersecting family, $\varphi$ does nothing.`)}</div>`);
   const lineEls = [...card.querySelectorAll<HTMLElement>('[data-line]')];
+  const ruleEls = [...card.querySelectorAll<HTMLElement>('li[data-line]')];
+  const revealedOpacity = ruleEls.map(() => -1);
   let cardOpacity = -1, activeLine = -1;
 
   const notes = overlayPanel(h.overlay, 'rule-notes');
@@ -175,6 +191,16 @@ export function createScene3Renderer(h: Scene1Handles, s1: Scene1Data, s3: Scene
       cardOpacity = co;
       card.style.opacity = String(co);
       card.style.visibility = co > 0 ? 'visible' : 'hidden';
+    }
+    if (text.revealed) {
+      const r = text.revealed(v);
+      ruleEls.forEach((el, k) => {
+        const o = Math.round(clamp01(r - k) * 100) / 100;
+        if (o === revealedOpacity[k]) return;
+        revealedOpacity[k] = o;
+        el.style.opacity = String(o);
+        el.style.display = o > 0 ? '' : 'none';
+      });
     }
     const line = v.ruleLine > 0.5 ? Math.round(v.ruleLine) : 0;
     if (line !== activeLine) {

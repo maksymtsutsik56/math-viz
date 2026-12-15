@@ -28,7 +28,33 @@ const PANEL = { tri: [[1, -5], [3, -5]], horizontal: [2, -2], up: [1, 3], down: 
 /** Scale and centre of the scene 4 picture; scene 5 puts its graph on the same points. */
 export const PIC = { scale: 140, centre: { x: 640, y: 482 } };
 
-export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, d: Scene4Data): (v: View) => void {
+/** Options for the short film. */
+export interface Scene4Options {
+  /** Panel of two types only: "horizontal" under the horizontal rhombus, one "vertical" label for the up- and down-rhombus. */
+  twoTypes?: boolean;
+  /**
+   * Steps drawn of strip k (0..a+b, fractional), instead of the strips growing one after another
+   * from v.grow; no cursor edge is shown then.
+   */
+  stripGrow?: (v: View, k: number) => number;
+  /**
+   * Paths of the converse family lifted from the lower endpoints back to the middles of the
+   * vertical edges (0..1); their dots fade as they rise. Without it they stay on the endpoints.
+   */
+  lift?: (v: View) => number;
+  /** Opacity of the whole converse picture (its tiling, strips and paths); 1 without it. */
+  converseAlpha?: (v: View) => number;
+}
+
+/** The renderer, plus what the short film draws on the same picture. */
+export type Scene4Renderer = ((v: View) => void) & {
+  /** Screen position of a lattice point (as drawn in the last frame). */
+  project(p: LatticePoint): Pt;
+  /** Layer of the first picture above its rhombi and below its paths. */
+  midLayer: SVGGElement;
+};
+
+export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, d: Scene4Data, opts: Scene4Options = {}): Scene4Renderer {
   const { a, b } = d;
   const steps = a + b;
   const g = svg('g', {}, root);
@@ -139,9 +165,18 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
     poly(q, RHOMBUS_COLORS[k.kind], gg);
     k.marks(q, gg);
     const mx = q.reduce((s, p) => s + p.x, 0) / 4;
-    label(gg, [{ t: k.name }], { x: mx, y: Math.max(...q.map(p => p.y)) + 34 }, -Math.PI / 2, 20, COLORS.muted, { class: 'ui' });
-    return gg;
+    if (!opts.twoTypes) label(gg, [{ t: k.name }], { x: mx, y: Math.max(...q.map(p => p.y)) + 34 }, -Math.PI / 2, 20, COLORS.muted, { class: 'ui' });
+    return { gg, q };
   });
+  if (opts.twoTypes) {
+    // two types: "horizontal" under the horizontal rhombus, one "vertical" under the up- and down-rhombus together
+    const [hz, up, down] = kinds;
+    const under = (qs: Pt[]): number => Math.max(...qs.map(p => p.y)) + 34;
+    const midX = (qs: Pt[]): number => qs.reduce((s, p) => s + p.x, 0) / qs.length;
+    label(hz.gg, [{ t: 'horizontal' }], { x: midX(hz.q), y: under(hz.q) }, -Math.PI / 2, 22, COLORS.muted, { class: 'ui' });
+    const both = [...up.q, ...down.q];
+    label(up.gg, [{ t: 'vertical' }], { x: midX(both), y: under(both) }, -Math.PI / 2, 22, COLORS.muted, { class: 'ui' });
+  }
 
   // ---------- the step rule: from any point, a step goes along +e1 or +e2 (on the lattice, right of the hexagon)
   const gRule = svg('g', {}, gPanel);
@@ -167,8 +202,11 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
     { throwOnError: true, displayMode: true }));
 
   const ruleIdx = new Set([d.ruleEdge.left, d.ruleEdge.right]);
+  /** Steps drawn of strip k: one strip after another from v.grow, or as the options say. */
+  const drawnOf = (v: View, k: number): number =>
+    Math.max(0, Math.min(steps, opts.stripGrow ? opts.stripGrow(v, k) : v.grow - k * steps));
 
-  return (v: View): void => {
+  const render = (v: View): void => {
     fade(g, v.s4In);
     setConcl(v.conclIn);
     setConcl2(v.concl2In);
@@ -181,7 +219,8 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
       const outlineColor = horizontal ? COLORS.ink : rowColor(k);
       if (!horizontal) {
         const s = d.strips[k].rhombi.indexOf(q);
-        const grown = clamp01(v.grow - (k * steps + s));
+        // with all strips growing at once (short film), a rhombus takes its colour by the time the line is halfway through
+        const grown = clamp01((drawnOf(v, k) - s) * (opts.stripGrow ? 2 : 1));
         tint = grown;
         lit = grown;
         outline = v.vertCheck;
@@ -202,12 +241,13 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
       hexAlpha: 1,
       triAlpha: v.clearAll * (1 - clamp01(v.shearT * 5)), // the empty hexagon; hidden under the new tiling before the squares fade
       rhombi,
-      stripLines: d.strips.map((_, k) => ({ drawn: Math.max(0, Math.min(steps, v.grow - k * steps)), toDots: v.toDots, alpha: 1 - v.clearAll })),
+      stripLines: d.strips.map((_, k) => ({ drawn: drawnOf(v, k), toDots: v.toDots, alpha: 1 - v.clearAll })),
       dotsAlpha: v.toDots * (1 - v.clearAll),
       labelsAlpha: v.abLabels * (1 - v.clearAll),
     });
 
     // the converse picture: the new paths, their strips, the forced horizontal rhombi
+    const lift = opts.lift ? clamp01(opts.lift(v)) : 0;
     const rhombi2: RhombusStyle[] = K.tiling.map((_, q) => {
       const k = K.stripOf[q];
       if (k >= 0) {
@@ -217,6 +257,7 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
       // the focus pair merges on its own (beat 5); all other pairs at once (beat 6)
       return { alpha: (q === F.rhombus ? v.wbMerge : v.refill2) * squaresFade(v.shearT), tint: 0, tintColor: COLORS.ink, outline: 0, outlineColor: COLORS.ink };
     });
+    fade(pic2.group, opts.converseAlpha ? opts.converseAlpha(v) : 1);
     pic2.draw({
       t: v.shearT,
       latticeAlpha: 0,
@@ -224,8 +265,8 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
       hexAlpha: v.clearAll,
       triAlpha: 0,
       rhombi: rhombi2,
-      stripLines: K.strips.map(() => ({ drawn: v.draw2, toDots: 1, alpha: 1 })),
-      dotsAlpha: v.draw2 > 0 ? 1 : 0,
+      stripLines: K.strips.map(() => ({ drawn: v.draw2, toDots: 1 - lift, alpha: 1 })),
+      dotsAlpha: v.draw2 > 0 ? 1 - lift : 0,
       labelsAlpha: v.abLabels * v.clearAll,
     });
     // the way back, beat by beat
@@ -269,7 +310,7 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
     const localGrow = v.grow - k * steps;
     const growing = localGrow > 0 && localGrow < steps;
     setSeg(cursor, d.strips[k].points[Math.min(steps, Math.floor(localGrow))]);
-    fade(cursor, growing ? 1 : 0);
+    fade(cursor, growing && !opts.stripGrow ? 1 : 0);
 
     // vertical edges of the strips
     d.strips.forEach((s, kk) => s.points.forEach((p, i) => { setSeg(edgeSegs[kk][i], p); fade(edgeSegs[kk][i], v.stripEdges); }));
@@ -291,6 +332,7 @@ export function createScene4Renderer(root: SVGSVGElement, overlay: HTMLElement, 
     // panel
     const panelOn = 1 - v.kindsOut;
     fade(gFact, v.factTri * panelOn);
-    kinds.forEach((gg, i) => fade(gg, clamp01(v.kindsIn - i) * panelOn));
+    kinds.forEach(({ gg }, i) => fade(gg, clamp01(v.kindsIn - i) * panelOn));
   };
+  return Object.assign(render, { project: (p: LatticePoint): Pt => pic.project(p), midLayer: pic.midLayer });
 }

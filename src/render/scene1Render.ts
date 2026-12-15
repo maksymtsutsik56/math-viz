@@ -87,7 +87,10 @@ export interface Scene1Handles {
 
 export function createScene1Renderer(
   root: SVGSVGElement, overlay: HTMLElement, data: Scene1Data,
+  /** counter: false hides the "paths from A_i to B_j" box and the number flying from it (the short film). */
+  opts: { counter?: boolean } = {},
 ): { render: (v: View) => void; handles: Scene1Handles } {
+  const showCounter = opts.counter ?? true;
   const { graph, sources, sinks, M } = data;
   root.setAttribute('viewBox', `0 0 ${VIEWBOX.w} ${VIEWBOX.h}`);
   root.replaceChildren();
@@ -311,7 +314,7 @@ export function createScene1Renderer(
     const srcAct = sources.map(() => 0), sinkAct = sinks.map(() => 0);
     srcAct[focus.i] = Math.max(srcAct[focus.i], v.cntIn);
     sinkAct[focus.j] = Math.max(sinkAct[focus.j], v.cntIn);
-    fade(gCounter, v.cntIn);
+    fade(gCounter, showCounter ? v.cntIn : 0);
     const counted = Math.max(0, Math.min(focusM, Math.floor(v.cntPath + 0.25)));
     counterNum.textContent = String(counted);
     const sinceLast = v.cntPath + 0.25 - Math.floor(v.cntPath + 0.25);
@@ -347,7 +350,7 @@ export function createScene1Renderer(
     const fc = cells[focus.i][focus.j];
     fade(fc.hi, v.cntIn);
     fade(fc.num, v.cntFly >= 1 ? 1 : 0);
-    fade(flyer, v.cntFly > 0 && v.cntFly < 1 ? 1 : 0);
+    fade(flyer, showCounter && v.cntFly > 0 && v.cntFly < 1 ? 1 : 0);
     const arc = Math.sin(Math.PI * v.cntFly) * -60;
     attr(flyer, 'x', lerp(cx + dx, fc.c.x, v.cntFly));
     attr(flyer, 'y', lerp(COUNTER.y + 20, fc.c.y, v.cntFly) + arc);

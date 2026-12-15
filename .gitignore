@@ -1,2 +1,8 @@
 node_modules/
 dist/
+
+# notes, prompts and drafts: not part of the project
+context files/
+new prompt.txt
+proof-article*.md
+hexagon_shear_to_square_lattice.html
